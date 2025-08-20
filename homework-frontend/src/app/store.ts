@@ -1,27 +1,27 @@
-import type { Action, ThunkAction } from '@reduxjs/toolkit'
-import { configureStore } from '@reduxjs/toolkit'
+import * as toolkit from '@reduxjs/toolkit'
 import { setupListeners } from '@reduxjs/toolkit/query'
 import { counterSlice } from '../features/counter/counterSlice'
 import { quotesApiSlice } from '../features/quotes/quotesApiSlice'
-import { authReducer } from '../features/auth'
-import { chatReducer } from '../features/chat'
 import { baseApi } from '../features/api/baseApi'
+import authReducer from '../features/auth/authSlice'
+import chatReducer from '../features/chat/chatSlice'
 import { apiLogger } from '../middleware/apiLogger'
 
-export const makeStore = (preloadedState?: Partial<RootState>) => {
-  const store = configureStore({
-    reducer: {
-      counter: counterSlice.reducer,
-      [quotesApiSlice.reducerPath]: quotesApiSlice.reducer,
-      [baseApi.reducerPath]: baseApi.reducer,
-      auth: authReducer,
-      chat: chatReducer,
-    },
+const rootReducer = toolkit.combineReducers({
+  counter: counterSlice.reducer,
+  [quotesApiSlice.reducerPath]: quotesApiSlice.reducer,
+  [baseApi.reducerPath]: baseApi.reducer,
+  auth: authReducer,
+  chat: chatReducer,
+})
+
+export type RootState = ReturnType<typeof rootReducer>
+
+export const makeStore = (preloadedState?: toolkit.PreloadedState<RootState>) => {
+  const store = toolkit.configureStore({
+    reducer: rootReducer,
     middleware: (getDefault) =>
-      getDefault()
-        .concat(baseApi.middleware)
-        .concat(quotesApiSlice.middleware)
-        .concat(apiLogger),
+      getDefault().concat(baseApi.middleware, quotesApiSlice.middleware, apiLogger),
     preloadedState,
   })
   setupListeners(store.dispatch)
@@ -29,12 +29,7 @@ export const makeStore = (preloadedState?: Partial<RootState>) => {
 }
 
 export const store = makeStore()
-export type AppStore = typeof store
-export type RootState = ReturnType<AppStore['getState']>
+
+export type AppStore = ReturnType<typeof makeStore>
 export type AppDispatch = AppStore['dispatch']
-export type AppThunk<ThunkReturnType = void> = ThunkAction<
-  ThunkReturnType,
-  RootState,
-  unknown,
-  Action
->
+export type AppThunk<ReturnType = void> = toolkit.ThunkAction<ReturnType, RootState, unknown, toolkit.Action>
